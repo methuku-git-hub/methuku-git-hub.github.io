@@ -109,7 +109,13 @@ for (const entry of list.split(/^(?=### )/m)) {
   const [abstract, related] = abstractAndRelated.trim().split(/\n\n(?=\*\*Related result\*\*)/)
   const abstractHtml = render(abstract)
   const relatedHtml = related ? '\n' + render(related) : ''
-  const notesHtml = render(notes)
+  // Keep the common proof line together on the homepage. Additional project
+  // resources get their own line. The paper page retains every profile link.
+  const overview = notes.replace(/^\[Lean formali[sz]ation\]\(.*$/gim, line => {
+    const [proof, ...extra] = line.split(' · ')
+    const resources = extra.filter(link => !link.startsWith('[Statements]('))
+    return resources.length ? proof + '  \n' + resources.join(' · ') : proof
+  })
   const description = record.description || (title + ' by ' + authorText + '. Abstract and Lean formalization.')
   const dir = 'docs/' + path
   await mkdir(dir, {recursive:true})
@@ -131,13 +137,18 @@ for (const entry of list.split(/^(?=### )/m)) {
   if (arxiv) pdfLinks.push(`<a href="${arxivUrl}">arXiv ${arxiv}</a>`)
   const paperLinks = pdfLinks.length ? '<p class="paper-links">' + pdfLinks.join(' · ') + '</p>' : ''
   const repoLink = `<a href="${escape(repository)}">GitHub repository</a>`
-  const notesWithLinks = notesHtml.replace(/<p>(?=<a href=)/, '<p>' + repoLink + ' · ')
-  const leanHtml = notesWithLinks.includes(repoLink) ? notesWithLinks : notesHtml + '\n<p>' + repoLink + '</p>'
+  function renderNotes(text) {
+    const html = render(text)
+    const linked = html.replace(/<p>(?=<a href=)/, '<p>' + repoLink + ' · ')
+    return linked.includes(repoLink) ? linked : html + '\n<p>' + repoLink + '</p>'
+  }
+  const leanHtml = renderNotes(notes)
+  const overviewHtml = overview === notes ? leanHtml : renderNotes(overview)
 
   articles.push(`<article id="${id}">
 <h3><a href="${path}">${escape(title)}</a></h3>
 ${render(byline)}${paperLinks ? '\n' + paperLinks : ''}
-${leanHtml}
+${overviewHtml}
 <p><strong>Paper abstract</strong></p>
 ${abstractHtml}${relatedHtml}
 </article>`)
