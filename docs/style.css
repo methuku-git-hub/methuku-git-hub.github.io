@@ -44,6 +44,8 @@ h3 { font-size: 1.25rem; }
 strong { font-weight: 600; }
 p { margin: 0 0 1rem; }
 nav a { white-space: nowrap; }
+.paper-links a { white-space: nowrap; }
+.paper-links a:first-child { font-weight: 600; }
 article { scroll-margin-top: 1rem; }
 article + article { margin-top: 2rem; }
 .paper h1 { border: 0; padding-bottom: 0; margin-bottom: .75rem; }

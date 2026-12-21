@@ -114,16 +114,22 @@ for (const entry of list.split(/^(?=### )/m)) {
     const bytes = await readFile('public-pdfs/' + pdf.name)
     if (bytes.subarray(0,5).toString() !== '%PDF-') throw new Error('Invalid PDF for ' + title)
     await writeFile(dir + pdf.name, bytes)
+    urls.add(pdfUrl)
   }
 
+  const source = record.source
+  const pdfLinks = []
+  if (pdf) pdfLinks.push(`<a href="${pdfUrl}">Paper (PDF)</a>`)
+  if (source) pdfLinks.push(`<a href="${escape(source.url)}">${escape(source.name)} ${escape(source.version)}</a>`)
+  if (source?.license) pdfLinks.push(`<a href="${escape(source.license)}">CC BY 4.0</a>`)
+  const paperLinks = pdfLinks.length ? '<p class="paper-links">' + pdfLinks.join(' · ') + '</p>' : ''
   const repoLink = `<a href="${escape(repository)}">GitHub repository</a>`
-  const links = (pdf ? `<a href="${pdfUrl}">Paper (PDF)</a> · ` : '') + repoLink
-  const notesWithLinks = notesHtml.replace(/<p>(?=<a href=)/, '<p>' + links + ' · ')
-  const leanHtml = notesWithLinks.includes(repoLink) ? notesWithLinks : notesHtml + '\n<p>' + links + '</p>'
+  const notesWithLinks = notesHtml.replace(/<p>(?=<a href=)/, '<p>' + repoLink + ' · ')
+  const leanHtml = notesWithLinks.includes(repoLink) ? notesWithLinks : notesHtml + '\n<p>' + repoLink + '</p>'
 
   articles.push(`<article id="${id}">
 <h3><a href="${path}">${escape(title)}</a></h3>
-${render(byline)}
+${render(byline)}${paperLinks ? '\n' + paperLinks : ''}
 ${leanHtml}
 <p><strong>Paper abstract</strong></p>
 ${abstractHtml}${relatedHtml}
@@ -134,9 +140,12 @@ ${abstractHtml}${relatedHtml}
   // Only a confirmed manuscript year belongs here. Lean proof dates are independent.
   if (record.year) tags.push(tag('citation_publication_date', record.year))
   if (pdf) tags.push(tag('citation_pdf_url', pdfUrl))
+  if (source?.name === 'arXiv') tags.push(tag('citation_arxiv_id', source.version.replace(/v\d+$/, '')))
   const metadata = {
     '@context': 'https://schema.org', '@type': 'ScholarlyArticle', '@id': url + '#article',
     name: title, headline: title, description, url, mainEntityOfPage: url, inLanguage: 'en',
+    ...(source ? {sameAs: source.url} : {}),
+    ...(source?.license ? {license: source.license} : {}),
     author: authors.map(name => ({'@type': 'Person', name, ...(name === 'Abhishek Methuku' ? {url: site} : {})})),
     abstract: abstract.replace(/\n+/g,' '), ...(pdf ? {encoding: {'@type':'MediaObject', contentUrl:pdfUrl, encodingFormat:'application/pdf'}} : {})
   }
@@ -147,7 +156,7 @@ ${abstractHtml}${relatedHtml}
   <h1 class="citation_title">${escape(title)}</h1>
   <p class="citation_author">${escape(authorText)}</p>
   ${record.year ? '<p class="year">Manuscript, ' + record.year + '</p>' : ''}
-  ${pdf ? '<p><a href="' + pdfUrl + '">Read the paper (PDF)</a></p>' : ''}
+  ${paperLinks}
 </header>
 <section class="abstract">
 <h2>Abstract</h2>

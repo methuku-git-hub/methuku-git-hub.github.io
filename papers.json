@@ -27,6 +27,12 @@
   "erdos-nesetril-lean": {
     "slug": "erdos-nesetril-conjecture",
     "year": 2026,
+    "source": {
+      "name": "Hexagon",
+      "version": "2612.03776v1",
+      "url": "https://hexagonmath.org/2612.03776v1",
+      "license": "https://creativecommons.org/licenses/by/4.0/"
+    },
     "description": "Garcia, Lidický and Methuku prove the Erdős–Nešetřil conjecture on the strong chromatic index of graphs for sufficiently large maximum degree."
   },
   "vu-list-coloring": {
@@ -47,6 +53,11 @@
   "generalized-oberwolfach-lean": {
     "slug": "generalized-oberwolfach",
     "year": 2026,
+    "source": {
+      "name": "arXiv",
+      "version": "2612.21546v1",
+      "url": "https://arxiv.org/abs/2612.21546v1"
+    },
     "description": "Sharp asymptotic minimum degree thresholds for decomposing regular graphs into prescribed spanning 2-regular graphs and for resolvable cycle decompositions."
   },
   "Nearly-linear-directed-cycles-in-vertex-transitive-digraphs": {
