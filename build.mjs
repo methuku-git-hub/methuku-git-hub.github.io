@@ -19,9 +19,14 @@ const [intro, projects, extra] = profile.split('\n## Research projects\n')
 if (!projects || extra || !intro.startsWith('# Abhishek Methuku\n')) {
   throw new Error('The profile layout has changed. Review the headings before rebuilding.')
 }
-const navigation = intro.split('\n').find(line => line.startsWith('[Website]('))
-const [home, publications, scholar] = Array.from(navigation.matchAll(/\]\((https:\/\/[^)]+)\)/g), m => m[1])
-if (!scholar || !publications.startsWith('https://sites.google.com/')) throw new Error('Review profile links.')
+const linkRow = intro.split('\n').find(line => line.startsWith('[Website]('))
+// The GitHub profile points here. Avoid a redundant link back to this very page.
+const navigation = linkRow.split(' · ').filter(link => !link.endsWith('(' + site + ')')).join(' · ')
+const links = new Map(Array.from(navigation.matchAll(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g), m => [m[1], m[2]]))
+const home = links.get('Website')
+const publications = links.get('Publications')
+const scholar = links.get('Google Scholar')
+if (!home || !scholar || !publications?.startsWith('https://sites.google.com/')) throw new Error('Review profile links.')
 const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results. For my older results, see [my Google Sites page](' + publications + ').'
 
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
