@@ -122,11 +122,13 @@ for (const entry of list.split(/^(?=### )/m)) {
     urls.add(pdfUrl)
   }
 
-  const source = record.source
+  // The paper link stays on this site. Only add an external link for a confirmed arXiv entry.
+  const {arxiv, license} = record
+  if (arxiv && !/^\d{4}\.\d{4,5}(?:v[1-9]\d*)?$/.test(arxiv)) throw new Error('Check the arXiv ID for ' + title)
+  const arxivUrl = arxiv && 'https://arxiv.org/abs/' + arxiv
   const pdfLinks = []
   if (pdf) pdfLinks.push(`<a href="${pdfUrl}">Paper (PDF)</a>`)
-  if (source) pdfLinks.push(`<a href="${escape(source.url)}">${escape(source.name)} ${escape(source.version)}</a>`)
-  if (source?.license) pdfLinks.push(`<a href="${escape(source.license)}">CC BY 4.0</a>`)
+  if (arxiv) pdfLinks.push(`<a href="${arxivUrl}">arXiv ${arxiv}</a>`)
   const paperLinks = pdfLinks.length ? '<p class="paper-links">' + pdfLinks.join(' · ') + '</p>' : ''
   const repoLink = `<a href="${escape(repository)}">GitHub repository</a>`
   const notesWithLinks = notesHtml.replace(/<p>(?=<a href=)/, '<p>' + repoLink + ' · ')
@@ -145,12 +147,12 @@ ${abstractHtml}${relatedHtml}
   // Only a confirmed manuscript year belongs here. Lean proof dates are independent.
   if (record.year) tags.push(tag('citation_publication_date', record.year))
   if (pdf) tags.push(tag('citation_pdf_url', pdfUrl))
-  if (source?.name === 'arXiv') tags.push(tag('citation_arxiv_id', source.version.replace(/v\d+$/, '')))
+  if (arxiv) tags.push(tag('citation_arxiv_id', arxiv.replace(/v\d+$/, '')))
   const metadata = {
     '@context': 'https://schema.org', '@type': 'ScholarlyArticle', '@id': url + '#article',
     name: title, headline: title, description, url, mainEntityOfPage: url, inLanguage: 'en',
-    ...(source ? {sameAs: source.url} : {}),
-    ...(source?.license ? {license: source.license} : {}),
+    ...(arxiv ? {sameAs: arxivUrl} : {}),
+    ...(license ? {license} : {}),
     author: authors.map(name => ({'@type': 'Person', name, ...(name === 'Abhishek Methuku' ? {url: site} : {})})),
     abstract: abstract.replace(/\n+/g,' '), ...(pdf ? {encoding: {'@type':'MediaObject', contentUrl:pdfUrl, encodingFormat:'application/pdf'}} : {})
   }
