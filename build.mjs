@@ -186,7 +186,12 @@ ${articles.join('\n\n')}
 const html = layout({
   title: 'Abhishek Methuku | Probabilistic combinatorics',
   description: 'Recent research by Abhishek Methuku and collaborators in probabilistic combinatorics, with paper abstracts, Lean formalizations and links to earlier publications.',
-  url: site, tags: [tag('author', 'Abhishek Methuku')], metadata, body
+  url: site,
+  tags: [
+    tag('author', 'Abhishek Methuku'),
+    tag('google-site-verification', 'Du_W5TXow1JUktx43G0Wa5-QQJVdtksqv4IGL3qLIPI')
+  ],
+  metadata, body
 })
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
