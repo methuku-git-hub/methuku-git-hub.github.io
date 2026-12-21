@@ -1,0 +1,10 @@
+{
+  "name": "methuku-research",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "katex": "0.19.1",
+    "marked": "17.0.5"
+  }
+}

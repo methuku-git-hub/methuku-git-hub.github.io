@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --text: #1f2328;
+  --link: #0969da;
+  --rule: #d1d9e0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d1117;
+    --text: #f0f6fc;
+    --link: #449aff;
+    --rule: #3d444d;
+  }
+}
+
+body {
+  margin: 0 auto;
+  max-width: 54rem;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2.75rem);
+  background: var(--paper);
+  color: var(--text);
+  font: 1rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 {
+  margin: 1.5rem 0 1rem;
+  line-height: 1.3;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+h1, h2 {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: .3em;
+}
+
+h1 { font-size: 2rem; margin-top: 0; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
+strong { font-weight: 600; }
+p { margin: 0 0 1rem; }
+nav a { white-space: nowrap; }
+article { scroll-margin-top: 1rem; }
+article + article { margin-top: 2rem; }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: .15em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; }
+
+/* Keep long equations inside the text column, even on small screens. */
+.katex { font-size: 1.1em; }
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: .25rem 0;
+  margin: 0;
+}
+.katex-display > .katex { min-width: max-content; }
+@media (max-width: 30rem) {
+  h1 { font-size: 1.75rem; }
+  .katex-display { font-size: clamp(.72rem, 3.55vw, 1rem); }
+  footer { font-size: .9rem; }
+}
+@media print {
+  :root { --paper: white; --text: black; --link: black; }
+  body { font-size: 11pt; padding: 0; }
+  h1, h2, h3, p:has(> strong:only-child) { break-after: avoid; }
+  .katex-display { break-inside: avoid; }
+}
