@@ -6,7 +6,11 @@ This page mirrors the research projects and abstracts from [my GitHub profile](h
 
 ## Updating the page
 
-GitHub Pages publishes the `docs` directory on `main`. To refresh the content from the public profile, use Node.js 24 and pnpm 11.
+The [Pages workflow](https://github.com/methuku-git-hub/methuku-git-hub.github.io/actions/workflows/pages.yml) checks the public profile daily at 7:17 a.m. Chicago time. It publishes changes to GitHub Pages and saves the resulting HTML here. It never edits the profile. To refresh immediately, select **Run workflow** in the Actions tab.
+
+If GitHub pauses the schedule after [60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), select **Enable workflow** and then **Run workflow**.
+
+For a local preview, use Node.js 24 and pnpm 11.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
