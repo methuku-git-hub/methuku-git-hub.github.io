@@ -46,6 +46,13 @@ p { margin: 0 0 1rem; }
 nav a { white-space: nowrap; }
 article { scroll-margin-top: 1rem; }
 article + article { margin-top: 2rem; }
+.paper h1 { border: 0; padding-bottom: 0; margin-bottom: .75rem; }
+.citation_author { font-size: 1.2rem; margin-bottom: .35rem; }
+.paper .year { font-size: .95rem; color: #59636e; }
+.paper h2 { font-size: 1.15rem; }
+@media (prefers-color-scheme: dark) {
+  .paper .year { color: #b1bac4; }
+}
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: .15em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -18,3 +18,9 @@ pnpm run build
 ```
 
 To build from a local copy of the profile instead, run `node build.mjs path/to/README.md`. Preview `docs/index.html` and review the changes before committing and pushing. The build uses [KaTeX](https://katex.org/) to render the mathematics as HTML and MathML. All fonts are served locally. The page works with JavaScript disabled.
+
+## Paper pages and PDFs
+
+The build generates a page for each abstract under `docs/papers/` and lists every page in the sitemap. The title, authors and abstract come from the public profile. Stable URL names, confirmed manuscript years and search descriptions live in [papers.json](papers.json). For a new paper without an entry, the URL uses its lowercase repository name. The manuscript year stays blank until supplied.
+
+To release a PDF, place the final public file in `public-pdfs/` with the URL name from `papers.json` followed by `.pdf`. For example, `public-pdfs/vu-conjecture.pdf` will appear beside its abstract at `/papers/vu-conjecture/vu-conjecture.pdf`. The build adds the link and Google Scholar citation metadata automatically. Only commit files intended for public release. This repository is public.

@@ -4,13 +4,12 @@ import katex from 'katex'
 
 const profileUrl = 'https://github.com/methuku-git-hub'
 const readmeUrl = 'https://raw.githubusercontent.com/methuku-git-hub/methuku-git-hub/HEAD/README.md'
-const pageUrl = 'https://methuku-git-hub.github.io/'
-const title = 'Abhishek Methuku | Probabilistic combinatorics and Lean'
-const description = 'Recent research by Abhishek Methuku and collaborators in probabilistic combinatorics, with paper abstracts, Lean formalizations and links to earlier publications.'
+const site = 'https://methuku-git-hub.github.io/'
+const records = JSON.parse(await readFile('papers.json', 'utf8'))
 
 async function readProfile() {
   if (process.argv[2]) return readFile(process.argv[2], 'utf8')
-  const response = await fetch(readmeUrl)
+  const response = await fetch(readmeUrl, {signal: AbortSignal.timeout(30000)})
   if (!response.ok) throw new Error('Could not read the public profile: ' + response.status)
   return response.text()
 }
@@ -20,11 +19,20 @@ const [intro, projects, extra] = profile.split('\n## Research projects\n')
 if (!projects || extra || !intro.startsWith('# Abhishek Methuku\n')) {
   throw new Error('The profile layout has changed. Review the headings before rebuilding.')
 }
-
 const navigation = intro.split('\n').find(line => line.startsWith('[Website]('))
 const [home, publications, scholar] = Array.from(navigation.matchAll(/\]\((https:\/\/[^)]+)\)/g), m => m[1])
-if (!scholar || !publications.startsWith('https://sites.google.com/')) throw new Error('Review the profile links.')
-const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results that have been formalized in Lean. For my older results, see [my Google Sites page](' + publications + ').'
+if (!scholar || !publications.startsWith('https://sites.google.com/')) throw new Error('Review profile links.')
+const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results. For my older results, see [my Google Sites page](' + publications + ').'
+
+const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const tag = (name, value) => `<meta name="${name}" content="${escape(value)}">`
+marked.use({
+  walkTokens(token) {
+    if (token.type === 'html' || token.type === 'image' || (token.type === 'link' && !token.href.startsWith('https://'))) {
+      throw new Error('Review the new markup in the profile before publishing.')
+    }
+  }
+})
 
 // Preserve TeX before parsing Markdown so underscores and backslashes survive intact.
 let expressions = 0
@@ -43,44 +51,127 @@ function render(text) {
   return marked.parse(markdown).replace(/KATEXPLACEHOLDER(\d+)END/g, (_, i) => maths[i]).trim()
 }
 
-const [list, footer] = projects.trim().split(/\n\n(?=\[Browse all repositories)/)
-if (!footer || !list.startsWith('### ')) throw new Error('Review project list boundaries.')
-const entries = list.split(/^(?=### )/m)
-const ids = new Set()
-const articles = entries.map(entry => {
-  const id = entry.match(/^### \[.+\]\(https:\/\/github\.com\/methuku-git-hub\/([a-zA-Z0-9_-]+)/)?.[1]
-  if (!id || ids.has(id) || !entry.includes('**Paper abstract**')) throw new Error('Review project ' + id)
-  ids.add(id)
-  return '<article id="' + id + '">\n' + render(entry) + '\n</article>'
-})
-
-const metadata = {
-  '@context': 'https://schema.org',
-  '@type': 'ProfilePage',
-  url: pageUrl,
-  mainEntity: { '@type': 'Person', name: 'Abhishek Methuku', url: pageUrl,
-    sameAs: [profileUrl, home, scholar], knowsAbout: ['Probabilistic combinatorics', 'Lean'] }
-}
-
-const html = `<!doctype html>
+function layout({title, description, url, metadata, tags, body}) {
+  const base = url === site ? '' : '../../'
+  return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
-  <meta name="author" content="Abhishek Methuku">
-  <meta name="description" content="${description}">
-  <link rel="canonical" href="${pageUrl}">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:url" content="${pageUrl}">
-  <link rel="stylesheet" href="katex/katex.min.css">
-  <link rel="stylesheet" href="style.css">
+  <title>${escape(title)}</title>
+  ${tag('description', description)}
+  <link rel="canonical" href="${url}">
+  ${tags.join('\n  ')}
+  <meta property="og:type" content="${url === site ? 'website' : 'article'}">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${url}">
+  <link rel="stylesheet" href="${base}katex/katex.min.css">
+  <link rel="stylesheet" href="${base}style.css">
   <script type="application/ld+json">${JSON.stringify(metadata).replaceAll('<', '\\u003c')}</script>
 </head>
 <body>
+${body}
+</body>
+</html>
+`
+}
+
+const [list, footer] = projects.trim().split(/\n\n(?=\[Browse all repositories)/)
+if (!footer || !list.startsWith('### ')) throw new Error('Review project list boundaries.')
+const articles = []
+const works = []
+const urls = new Set([site])
+const released = await readdir('public-pdfs', {withFileTypes:true})
+  .catch(err => { if (err.code !== 'ENOENT') throw err; return [] })
+
+for (const entry of list.split(/^(?=### )/m)) {
+  const heading = entry.match(/^### \[(.+)\]\((https:\/\/github\.com\/methuku-git-hub\/([a-zA-Z0-9_-]+)[^)\s]*)\)\n/)
+  if (!heading) throw new Error('Review a new project heading.')
+  const [, title, repository, id] = heading
+  const record = records[id] ?? {}
+  const slug = record.slug || id.toLowerCase()
+  const path = 'papers/' + slug + '/'
+  const url = site + path
+  if (!/^[a-z0-9_-]+$/.test(slug) || urls.has(url)) throw new Error('Check the address for ' + id)
+  urls.add(url)
+  const [byline, ...details] = entry.slice(heading[0].length).trim().split(/\n\n+/)
+  const authorText = byline.match(/^\*\*Paper authors:\*\* (.+?)\.?$/)?.[1]
+  if (!authorText) throw new Error('Check the byline for ' + title)
+  const authors = authorText.split(/,\s+(?:and\s+)?|\s+and\s+/).map(name => name.trim())
+  const [notes, abstractAndRelated] = details.join('\n\n').split('**Paper abstract**')
+  if (!abstractAndRelated?.trim()) throw new Error('Check the abstract for ' + title)
+  const [abstract, related] = abstractAndRelated.trim().split(/\n\n(?=\*\*Related result\*\*)/)
+  const abstractHtml = render(abstract)
+  const relatedHtml = related ? '\n' + render(related) : ''
+  const notesHtml = render(notes)
+  const description = record.description || (title + ' by ' + authorText + '. Abstract and Lean formalization.')
+  const dir = 'docs/' + path
+  await mkdir(dir, {recursive:true})
+  const pdf = released.find(f => f.isFile() && f.name === slug + '.pdf')
+  const pdfUrl = url + slug + '.pdf'
+  if (pdf) {
+    const bytes = await readFile('public-pdfs/' + pdf.name)
+    if (bytes.subarray(0,5).toString() !== '%PDF-') throw new Error('Invalid PDF for ' + title)
+    await writeFile(dir + pdf.name, bytes)
+  }
+
+  const repoLink = `<a href="${escape(repository)}">GitHub repository</a>`
+  const links = (pdf ? `<a href="${pdfUrl}">Paper (PDF)</a> · ` : '') + repoLink
+  const notesWithLinks = notesHtml.replace(/<p>(?=<a href=)/, '<p>' + links + ' · ')
+  const leanHtml = notesWithLinks.includes(repoLink) ? notesWithLinks : notesHtml + '\n<p>' + links + '</p>'
+
+  articles.push(`<article id="${id}">
+<h3><a href="${path}">${escape(title)}</a></h3>
+${render(byline)}
+${leanHtml}
+<p><strong>Paper abstract</strong></p>
+${abstractHtml}${relatedHtml}
+</article>`)
+
+  const tags = [tag('citation_title', title), ...authors.map(name => tag('citation_author', name)),
+    tag('citation_language', 'en'), tag('citation_abstract_html_url', url)]
+  // Only a confirmed manuscript year belongs here. Lean proof dates are independent.
+  if (record.year) tags.push(tag('citation_publication_date', record.year))
+  if (pdf) tags.push(tag('citation_pdf_url', pdfUrl))
+  const metadata = {
+    '@context': 'https://schema.org', '@type': 'ScholarlyArticle', '@id': url + '#article',
+    name: title, headline: title, description, url, mainEntityOfPage: url, inLanguage: 'en',
+    author: authors.map(name => ({'@type': 'Person', name, ...(name === 'Abhishek Methuku' ? {url: site} : {})})),
+    abstract: abstract.replace(/\n+/g,' '), ...(pdf ? {encoding: {'@type':'MediaObject', contentUrl:pdfUrl, encodingFormat:'application/pdf'}} : {})
+  }
+  works.push({'@type':'ScholarlyArticle', '@id':url+'#article', name:title, url})
+  const body = `<main class="paper">
+<article>
 <header>
+  <h1 class="citation_title">${escape(title)}</h1>
+  <p class="citation_author">${escape(authorText)}</p>
+  ${record.year ? '<p class="year">Manuscript, ' + record.year + '</p>' : ''}
+  ${pdf ? '<p><a href="' + pdfUrl + '">Read the paper (PDF)</a></p>' : ''}
+</header>
+<section class="abstract">
+<h2>Abstract</h2>
+${abstractHtml}
+</section>
+<section>
+<h2>Lean formalization</h2>
+${leanHtml}${relatedHtml}
+</section>
+</article>
+</main>
+<footer><p><a href="../../#${id}">← All research projects</a> · <a href="${escape(publications)}">Earlier publications</a></p></footer>`
+  await writeFile(dir + 'index.html', layout({title, description, url, tags, metadata, body}))
+}
+
+const metadata = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: site,
+  mainEntity: { '@type': 'Person', name: 'Abhishek Methuku', url: site,
+    sameAs: [profileUrl, home, scholar], knowsAbout: ['Probabilistic combinatorics', 'Lean'] },
+  hasPart: works
+}
+const body = `<header>
   <h1>Abhishek Methuku</h1>
   <p>${marked.parseInline(introduction)}</p>
   <nav aria-label="Academic links">${marked.parseInline(navigation)}</nav>
@@ -91,10 +182,19 @@ ${articles.join('\n\n')}
 </main>
 <footer>
 <p><a href="${profileUrl}">GitHub profile</a> · ${marked.parseInline(footer)}</p>
-</footer>
-</body>
-</html>
+</footer>`
+const html = layout({
+  title: 'Abhishek Methuku | Probabilistic combinatorics',
+  description: 'Recent research by Abhishek Methuku and collaborators in probabilistic combinatorics, with paper abstracts, Lean formalizations and links to earlier publications.',
+  url: site, tags: [tag('author', 'Abhishek Methuku')], metadata, body
+})
+
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...urls].map(url => '  <url><loc>' + url + '</loc></url>').join('\n')}
+</urlset>
 `
+await writeFile('docs/sitemap.xml', sitemap)
 
 const src = 'node_modules/katex'
 const assets = 'docs/katex'
@@ -107,4 +207,4 @@ for (const name of await readdir(src + '/dist/fonts')) {
   if (name.endsWith('.woff2')) await copyFile(src + '/dist/fonts/' + name, assets + '/fonts/' + name)
 }
 await writeFile('docs/index.html', html)
-console.log('Rendered ' + entries.length + ' projects and ' + expressions + ' mathematical expressions.')
+console.log('Rendered ' + articles.length + ' projects and ' + expressions + ' mathematical expressions.')

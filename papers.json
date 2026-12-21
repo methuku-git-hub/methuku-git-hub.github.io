@@ -1,0 +1,57 @@
+{
+  "random-greedy-matching-lean": {
+    "slug": "random-greedy-matching",
+    "year": 2026,
+    "description": "Kang and Methuku prove the Alon–Kim–Spencer conjecture for random greedy matchings in regular linear hypergraphs and the upper bound in Grable’s conjecture."
+  },
+  "ordinary-designs-lean": {
+    "slug": "hitting-times-designs",
+    "year": 2026,
+    "description": "In the random hypergraph process, a simple design first appears when every t-set has the required coverage. This includes the hitting time for Steiner systems."
+  },
+  "resolvable-designs-lean": {
+    "slug": "hitting-times-resolvable-designs",
+    "year": 2026,
+    "description": "Hitting times for resolvable designs in random hypergraphs, including Kirkman triple systems, and bounds on the number of resolutions."
+  },
+  "loose-triangle-ramsey-lean": {
+    "slug": "loose-triangle-ramsey",
+    "year": 2026,
+    "description": "The order of the Ramsey number of a loose triangle versus a clique, resolving a conjecture of Kostochka, Mubayi and Verstraëte."
+  },
+  "list-efl-lean": {
+    "slug": "list-erdos-faber-lovasz",
+    "year": 2026,
+    "description": "List edge colouring of multihypergraphs with bounded codegree, including the list Erdős–Faber–Lovász conjecture for sufficiently large hypergraphs."
+  },
+  "erdos-nesetril-lean": {
+    "slug": "erdos-nesetril-conjecture",
+    "year": 2026,
+    "description": "Garcia, Lidický and Methuku prove the Erdős–Nešetřil conjecture on the strong chromatic index of graphs for sufficiently large maximum degree."
+  },
+  "vu-list-coloring": {
+    "slug": "vu-conjecture",
+    "year": 2026,
+    "description": "Bradshaw and Methuku prove Vu’s conjecture on list coloring graphs in which each pair of vertices has few common neighbors."
+  },
+  "tp3-ramsey-lean": {
+    "slug": "tight-path-ramsey",
+    "year": 2026,
+    "description": "Dhawan and Methuku prove a subquadratic upper bound for the Ramsey number of a 3-uniform tight path of length three versus a clique."
+  },
+  "locally-ramsey-lean": {
+    "slug": "locally-ramsey-graphs",
+    "year": 2026,
+    "description": "Upper and lower bounds for locally Ramsey graphs give negative answers to questions of Erdős and of Alon and Sudakov about local cliques and independent sets."
+  },
+  "generalized-oberwolfach-lean": {
+    "slug": "generalized-oberwolfach",
+    "year": 2026,
+    "description": "Sharp asymptotic minimum degree thresholds for decomposing regular graphs into prescribed spanning 2-regular graphs and for resolvable cycle decompositions."
+  },
+  "Nearly-linear-directed-cycles-in-vertex-transitive-digraphs": {
+    "slug": "vertex-transitive-digraphs",
+    "year": 2026,
+    "description": "Li and Methuku prove that connected vertex-transitive digraphs contain nearly linear directed cycles and construct examples with a linear gap."
+  }
+}
