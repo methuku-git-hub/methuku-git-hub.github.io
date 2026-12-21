@@ -2,7 +2,7 @@
 
 [Research in probabilistic combinatorics and Lean](https://methuku-git-hub.github.io/)
 
-This page mirrors the research projects and abstracts from [my GitHub profile](https://github.com/methuku-git-hub). The introductory paragraph links to [my earlier publications](https://sites.google.com/view/abhishekmethuku/research).
+This page mirrors the research projects and abstracts from [my GitHub profile](https://github.com/methuku-git-hub).
 
 ## Updating the page
 

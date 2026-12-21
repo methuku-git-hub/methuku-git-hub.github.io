@@ -27,7 +27,7 @@ const home = links.get('Website')
 const publications = links.get('Publications')
 const scholar = links.get('Google Scholar')
 if (!home || !scholar || !publications?.startsWith('https://sites.google.com/')) throw new Error('Review profile links.')
-const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results. For my older results, see [my Google Sites page](' + publications + ').'
+const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results.'
 
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const tag = (name, value) => `<meta name="${name}" content="${escape(value)}">`
