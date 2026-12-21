@@ -203,6 +203,7 @@ const html = layout({
   url: site,
   tags: [
     tag('author', 'Abhishek Methuku'),
+    tag('msvalidate.01', 'DCD72765D5891958E43AEED93B894D21'),
     tag('google-site-verification', 'Du_W5TXow1JUktx43G0Wa5-QQJVdtksqv4IGL3qLIPI')
   ],
   metadata, body
