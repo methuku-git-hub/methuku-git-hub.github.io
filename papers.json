@@ -2,7 +2,7 @@
   "random-greedy-matching-lean": {
     "slug": "random-greedy-matching",
     "year": 2026,
-    "description": "Kang and Methuku prove the Alon–Kim–Spencer conjecture for random greedy matchings in regular linear hypergraphs and the upper bound in Grable’s conjecture."
+    "description": "Kang, Lee and Methuku prove the Alon–Kim–Spencer conjecture for random greedy matchings in regular linear hypergraphs and the upper bound in Grable’s conjecture."
   },
   "ordinary-designs-lean": {
     "slug": "hitting-times-designs",
