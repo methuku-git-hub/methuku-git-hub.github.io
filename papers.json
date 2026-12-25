@@ -38,7 +38,7 @@
   "tp3-ramsey-lean": {
     "slug": "tight-path-ramsey",
     "year": 2026,
-    "description": "Dhawan and Methuku prove a subquadratic upper bound for the Ramsey number of a 3-uniform tight path of length three versus a clique."
+    "description": "Dhawan and Methuku determine the order of the Ramsey number of the three-edge 3-uniform tight path versus a clique, resolving the logarithmic gap."
   },
   "locally-ramsey-lean": {
     "slug": "locally-ramsey-graphs",
