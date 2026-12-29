@@ -51,9 +51,10 @@
     "arxiv": "2612.21546v1",
     "description": "Sharp asymptotic minimum degree thresholds for decomposing regular graphs into prescribed spanning 2-regular graphs and for resolvable cycle decompositions."
   },
-  "Nearly-linear-directed-cycles-in-vertex-transitive-digraphs": {
+  "linear-directed-cycles-lean": {
     "slug": "vertex-transitive-digraphs",
+    "aliases": ["linear-directed-cycles-lean"],
     "year": 2026,
-    "description": "Li and Methuku prove that connected vertex-transitive digraphs contain nearly linear directed cycles and construct examples with a linear gap."
+    "description": "Li and Methuku prove a linear lower bound for directed cycles in connected vertex-transitive digraphs and construct two-generator Cayley digraphs in which a longest cycle misses exactly one sixth of the vertices."
   }
 }

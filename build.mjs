@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir, copyFile, readdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { marked } from 'marked'
 import katex from 'katex'
 
@@ -14,7 +15,9 @@ async function readProfile() {
   return response.text()
 }
 
-const profile = (await readProfile()).replaceAll('\r\n', '\n').trim()
+const source = await readProfile()
+const digest = createHash('sha256').update(source).digest('hex')
+const profile = source.replaceAll('\r\n', '\n').trim()
 const [intro, projects, extra] = profile.split('\n## Research projects\n')
 if (!projects || extra || !intro.startsWith('# Abhishek Methuku\n')) {
   throw new Error('The profile layout has changed. Review the headings before rebuilding.')
@@ -27,7 +30,7 @@ const home = links.get('Website')
 const publications = links.get('Publications')
 const scholar = links.get('Google Scholar')
 if (!home || !scholar || !publications?.startsWith('https://sites.google.com/')) throw new Error('Review profile links.')
-const introduction = 'I work in **probabilistic combinatorics**. Here are some of my recent results.'
+const introduction = intro.slice(intro.indexOf('\n') + 1).replace(linkRow, '').trim()
 
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const tag = (name, value) => `<meta name="${name}" content="${escape(value)}">`
@@ -87,6 +90,7 @@ if (!footer || !list.startsWith('### ')) throw new Error('Review project list bo
 const articles = []
 const works = []
 const urls = new Set([site])
+const addresses = new Set()
 const released = await readdir('public-pdfs', {withFileTypes:true})
   .catch(err => { if (err.code !== 'ENOENT') throw err; return [] })
 
@@ -98,24 +102,22 @@ for (const entry of list.split(/^(?=### )/m)) {
   const slug = record.slug || id.toLowerCase()
   const path = 'papers/' + slug + '/'
   const url = site + path
-  if (!/^[a-z0-9_-]+$/.test(slug) || urls.has(url)) throw new Error('Check the address for ' + id)
+  for (const address of [slug, ...(record.aliases ?? [])]) {
+    if (!/^[a-z0-9_-]+$/.test(address) || addresses.has(address)) throw new Error('Check the address for ' + id)
+    addresses.add(address)
+  }
   urls.add(url)
   const [byline, ...details] = entry.slice(heading[0].length).trim().split(/\n\n+/)
   const authorText = byline.match(/^\*\*Paper authors:\*\* (.+?)\.?$/)?.[1]
   if (!authorText) throw new Error('Check the byline for ' + title)
   const authors = authorText.split(/,\s+(?:and\s+)?|\s+and\s+/).map(name => name.trim())
+  // A paper row in the README belongs next to the byline on both pages.
+  const paperRow = /^\[(?:PDF draft|Paper \(PDF\))\]\(/.test(details[0]) ? details.shift() : null
   const [notes, abstractAndRelated] = details.join('\n\n').split('**Paper abstract**')
   if (!abstractAndRelated?.trim()) throw new Error('Check the abstract for ' + title)
   const [abstract, related] = abstractAndRelated.trim().split(/\n\n(?=\*\*Related result\*\*)/)
   const abstractHtml = render(abstract)
   const relatedHtml = related ? '\n' + render(related) : ''
-  // Keep the common proof line together on the homepage. Additional project
-  // resources get their own line. The paper page retains every profile link.
-  const overview = notes.replace(/^\[Lean formali[sz]ation\]\(.*$/gim, line => {
-    const [proof, ...extra] = line.split(' · ')
-    const resources = extra.filter(link => !link.startsWith('[Statements]('))
-    return resources.length ? proof + '  \n' + resources.join(' · ') : proof
-  })
   const description = record.description || (title + ' by ' + authorText + '. Abstract and Lean formalization.')
   const dir = 'docs/' + path
   await mkdir(dir, {recursive:true})
@@ -135,7 +137,12 @@ for (const entry of list.split(/^(?=### )/m)) {
   const pdfLinks = []
   if (pdf) pdfLinks.push(`<a href="${pdfUrl}">Paper (PDF)</a>`)
   if (arxiv) pdfLinks.push(`<a href="${arxivUrl}">arXiv ${arxiv}</a>`)
-  const paperLinks = pdfLinks.length ? '<p class="paper-links">' + pdfLinks.join(' · ') + '</p>' : ''
+  if (paperRow && (!pdf || !paperRow.includes('](' + pdfUrl + ')'))) {
+    throw new Error('The profile PDF does not match the local public draft for ' + id)
+  }
+  const paperLinks = paperRow
+    ? render(paperRow).replace(/^<p>/, '<p class="paper-links">')
+    : pdfLinks.length ? '<p class="paper-links">' + pdfLinks.join(' · ') + '</p>' : ''
   const repoLink = `<a href="${escape(repository)}">GitHub repository</a>`
   function renderNotes(text) {
     const html = render(text)
@@ -143,12 +150,11 @@ for (const entry of list.split(/^(?=### )/m)) {
     return linked.includes(repoLink) ? linked : html + '\n<p>' + repoLink + '</p>'
   }
   const leanHtml = renderNotes(notes)
-  const overviewHtml = overview === notes ? leanHtml : renderNotes(overview)
 
   articles.push(`<article id="${id}">
 <h3><a href="${path}">${escape(title)}</a></h3>
 ${render(byline)}${paperLinks ? '\n' + paperLinks : ''}
-${overviewHtml}
+${leanHtml}
 <p><strong>Paper abstract</strong></p>
 ${abstractHtml}${relatedHtml}
 </article>`)
@@ -187,7 +193,15 @@ ${leanHtml}${relatedHtml}
 </article>
 </main>
 <footer><p><a href="../../#${id}">← All research projects</a> · <a href="${escape(publications)}">Earlier publications</a></p></footer>`
-  await writeFile(dir + 'index.html', layout({title, description, url, tags, metadata, body}))
+  const page = layout({title, description, url, tags, metadata, body})
+  await writeFile(dir + 'index.html', page)
+  // Preserve links created during a repository rename. Only the canonical
+  // address appears in the sitemap and in the article metadata.
+  for (const alias of record.aliases ?? []) {
+    const alternate = 'docs/papers/' + alias
+    await mkdir(alternate, {recursive:true})
+    await writeFile(alternate + '/index.html', page)
+  }
 }
 
 const metadata = {
@@ -200,7 +214,7 @@ const metadata = {
 }
 const body = `<header>
   <h1>Abhishek Methuku</h1>
-  <p>${marked.parseInline(introduction)}</p>
+  ${render(introduction)}
   <nav aria-label="Academic links">${marked.parseInline(navigation)}</nav>
 </header>
 <main>
@@ -216,6 +230,7 @@ const html = layout({
   url: site,
   tags: [
     tag('author', 'Abhishek Methuku'),
+    tag('profile-sha256', digest),
     tag('msvalidate.01', 'DCD72765D5891958E43AEED93B894D21'),
     tag('google-site-verification', 'Du_W5TXow1JUktx43G0Wa5-QQJVdtksqv4IGL3qLIPI')
   ],

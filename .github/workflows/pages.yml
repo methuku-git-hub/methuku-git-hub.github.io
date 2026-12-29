@@ -4,8 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 7 * * *'
-      timezone: America/Chicago
+    - cron: '7,22,37,52 * * * *'
 
 permissions: {}
 concurrency:
@@ -25,26 +24,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the public profile and live homepage
+        id: profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=methuku-git-hub/methuku-git-hub
+          rev=$(git ls-remote --exit-code "https://github.com/$repo.git" HEAD | cut -f1)
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          echo "Reading profile at $rev"
+          curl -fsS --retry 3 --max-time 30 "https://raw.githubusercontent.com/$repo/$rev/README.md" -o "$RUNNER_TEMP/profile.md"
+          digest=$(sha256sum "$RUNNER_TEMP/profile.md" | cut -d' ' -f1)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+             grep -Fq "name=\"profile-sha256\" content=\"$digest\"" docs/index.html &&
+             curl -fsS --retry 2 --max-time 30 https://methuku-git-hub.github.io/ -o "$RUNNER_TEMP/live.html" &&
+             cmp -s "$RUNNER_TEMP/live.html" docs/index.html; then
+            echo 'The profile and live homepage match the last published version.'
+          else
+            echo 'render=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.profile.outputs.render == 'true'
         with:
           node-version: 24
           package-manager-cache: false
       - name: Render the public profile
+        if: steps.profile.outputs.render == 'true'
         run: |
           npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile --ignore-scripts
-          node build.mjs
-      - name: Compare the page with the repository and the public site
+          node build.mjs "$RUNNER_TEMP/profile.md"
+      - name: Check whether to save a new snapshot
         id: compare
+        if: steps.profile.outputs.render == 'true'
         run: |
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
           if ! git diff --quiet -- docs/index.html docs/sitemap.xml; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
-            echo 'publish=true' >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_EVENT_NAME" != schedule ]] ||
-               ! curl -fsS --retry 2 --max-time 30 https://methuku-git-hub.github.io/ -o "$RUNNER_TEMP/live.html" ||
-               ! cmp -s "$RUNNER_TEMP/live.html" docs/index.html; then
-            echo 'publish=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'The public research page is current.'
           fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.compare.outputs.publish == 'true'

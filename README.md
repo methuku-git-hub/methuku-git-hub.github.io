@@ -6,7 +6,9 @@ This page mirrors the research projects and abstracts from [my GitHub profile](h
 
 ## Updating the page
 
-The [Pages workflow](https://github.com/methuku-git-hub/methuku-git-hub.github.io/actions/workflows/pages.yml) checks the public profile daily at 7:17 a.m. Chicago time. It publishes changes to GitHub Pages and saves the resulting HTML here. It never edits the profile. To refresh immediately, select **Run workflow** in the Actions tab.
+Edit the [profile README](https://github.com/methuku-git-hub/methuku-git-hub/blob/main/README.md) to change the introduction, project order, authors, abstracts or links. The [Pages workflow](https://github.com/methuku-git-hub/methuku-git-hub.github.io/actions/workflows/pages.yml) is scheduled to check every 15 minutes. GitHub may delay scheduled runs. To refresh immediately, select **Run workflow** in the Actions tab.
+
+The workflow reads the README at a specific public commit. When its SHA-256 digest matches the one in the saved homepage and the live HTML matches the saved copy, scheduled runs skip the build. Otherwise the workflow renders the homepage and paper pages, publishes them and saves the new homepage and sitemap here. It never writes to the profile. Pushes to this repository and manual runs always rebuild.
 
 If GitHub pauses the schedule after [60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), select **Enable workflow** and then **Run workflow**.
 
@@ -23,4 +25,4 @@ To build from a local copy of the profile instead, run `node build.mjs path/to/R
 
 The build generates a page for each abstract under `docs/papers/` and lists every page in the sitemap. The title, authors and abstract come from the public profile. Stable URL names, confirmed manuscript years and search descriptions live in [papers.json](papers.json). For a new paper without an entry, the URL uses its lowercase repository name. The manuscript year stays blank until supplied.
 
-To release a PDF, place the final public file in `public-pdfs/` with the URL name from `papers.json` followed by `.pdf`. For example, `public-pdfs/vu-conjecture.pdf` will appear beside its abstract at `/papers/vu-conjecture/vu-conjecture.pdf`. The build adds the link and Google Scholar citation metadata automatically. Only commit files intended for public release. This repository is public.
+To release a PDF, place the public file in `public-pdfs/` with the URL name from `papers.json` followed by `.pdf`. For example, `public-pdfs/vu-conjecture.pdf` will appear at `/papers/vu-conjecture/vu-conjecture.pdf`. The build adds citation metadata and a link to the hosted file. Once the PDF is live, put the direct link in its own paragraph under the paper authors in the profile, using the label **PDF draft** or **Paper (PDF)**. The site reuses that paragraph and checks the URL against the local PDF. Only commit files intended for public release.
