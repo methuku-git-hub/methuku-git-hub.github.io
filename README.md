@@ -8,6 +8,8 @@ This page mirrors the research projects and abstracts from [my GitHub profile](h
 
 Edit the [profile README](https://github.com/methuku-git-hub/methuku-git-hub/blob/main/README.md) to change the introduction, project order, authors, abstracts or links. The [Pages workflow](https://github.com/methuku-git-hub/methuku-git-hub.github.io/actions/workflows/pages.yml) is scheduled to check every 15 minutes. GitHub may delay scheduled runs. To refresh immediately, select **Run workflow** in the Actions tab.
 
+In the profile, number the headings in order using `### 1. [Paper title](repository URL)` and put a `---` divider between projects. When reordering projects, keep each existing HTML anchor with its title so that older links still work. The numbers appear only on the two project lists. The individual paper pages and citation metadata use the original titles.
+
 The workflow reads the README at a specific public commit. When its SHA-256 digest matches the one in the saved homepage and the live HTML matches the saved copy, scheduled runs skip the build. Otherwise the workflow renders the homepage and paper pages, publishes them and saves the new homepage and sitemap here. It never writes to the profile. Pushes to this repository and manual runs always rebuild.
 
 If GitHub pauses the schedule after [60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), select **Enable workflow** and then **Run workflow**.

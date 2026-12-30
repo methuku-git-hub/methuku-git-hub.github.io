@@ -94,10 +94,14 @@ const addresses = new Set()
 const released = await readdir('public-pdfs', {withFileTypes:true})
   .catch(err => { if (err.code !== 'ENOENT') throw err; return [] })
 
-for (const entry of list.split(/^(?=### )/m)) {
-  const heading = entry.match(/^### \[(.+)\]\((https:\/\/github\.com\/methuku-git-hub\/([a-zA-Z0-9_-]+)[^)\s]*)\)\n/)
+// Dividers, list numbers and old GitHub anchors belong to the profile only.
+// Keep them out of abstracts, citation titles and individual paper pages.
+const entries = list.replace(/\n\n---\n\n(?=### )/g, '\n\n').split(/^(?=### )/m)
+for (const entry of entries) {
+  const heading = entry.match(/^### (?:([1-9]\d*)\. )?\[(.+)\]\((https:\/\/github\.com\/methuku-git-hub\/([a-zA-Z0-9_-]+)[^)\s]*)\)(?:<a name="[\p{L}\p{N}_-]+"><\/a>)?\n/u)
   if (!heading) throw new Error('Review a new project heading.')
-  const [, title, repository, id] = heading
+  const [, number, title, repository, id] = heading
+  if (number && Number(number) !== articles.length + 1) throw new Error('Check project numbering at ' + title)
   const record = records[id] ?? {}
   const slug = record.slug || id.toLowerCase()
   const path = 'papers/' + slug + '/'
@@ -152,7 +156,7 @@ for (const entry of list.split(/^(?=### )/m)) {
   const leanHtml = renderNotes(notes)
 
   articles.push(`<article id="${id}">
-<h3><a href="${path}">${escape(title)}</a></h3>
+<h3>${number ? number + '. ' : ''}<a href="${path}">${escape(title)}</a></h3>
 ${render(byline)}${paperLinks ? '\n' + paperLinks : ''}
 ${leanHtml}
 <p><strong>Paper abstract</strong></p>
